@@ -506,8 +506,12 @@ export class ComputerMoveEligibility {
     blockers.push(...this.lastingBlockers(record));
     for (const id of move ? [move.from, move.to] : []) {
       if (id === RUNS_ON_THIS_MAC) continue;
-      if (this.host.beingUpdated(id) || this.options.machines?.ready(id, taskId) !== true)
+      if (this.host.beingUpdated(id) || this.options.machines?.ready(id, taskId) !== true) {
+        console.error(
+          `DIAG reach ${Date.now()} updating=${this.host.beingUpdated(id)} ready=${this.options.machines?.ready(id, taskId)} ${(this.options.machines as unknown as { diagReady?: (m: string, t: string) => string })?.diagReady?.(id, taskId)}`,
+        );
         blockers.push(`${this.computerName(id)} is in reach`);
+      }
     }
     return blockers;
   }

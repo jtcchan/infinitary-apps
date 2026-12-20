@@ -801,6 +801,18 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
     return saveThereFor(this.options.devices, machine);
   }
 
+  diagReady(machine: string, taskId: string): string {
+    const roster = this.devices.get(machine)?.roster;
+    const placed = this.placed.get(taskId);
+    return JSON.stringify({
+      inReach: this.options.devices.inReach(machine),
+      roster: !!roster,
+      adopting: placed?.adopting ?? null,
+      there: roster?.tasks.get(taskId) ?? null,
+      through: placed?.through ?? null,
+    });
+  }
+
   ready(machine: string, taskId: string): boolean {
     if (!this.options.devices.inReach(machine)) return false;
     const roster = this.devices.get(machine)?.roster;
