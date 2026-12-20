@@ -220,7 +220,12 @@ describe("an order a computer refuses until it is updated", () => {
     expect(
       await home.supervisor.moves.requestComputerMove("t-move", at.deviceId, "captain"),
     ).toMatchObject({ ok: true });
-    await expect.poll(() => feed(home), { timeout: 10_000 }).toContain(WAITS);
+    console.error(`DIAG asked ${Date.now()}`);
+    try {
+      await expect.poll(() => feed(home), { timeout: 10_000 }).toContain(WAITS);
+    } finally {
+      console.error(`DIAG feed ${Date.now()} ${JSON.stringify(feed(home))} ${JSON.stringify(home.tasks.get("t-move")?.shape?.computer_move ?? null)} ${JSON.stringify(home.tasks.timeline("t-move").slice(-8))}`);
+    }
     expect(home.tasks.get("t-move")).toMatchObject({ status: "active", deviceId: at.deviceId });
     expect(home.updateCards).toEqual([at.deviceId]);
     expect(home.tasks.get("t-move")?.shape?.computer_move?.problem).toBeUndefined();

@@ -570,7 +570,9 @@ export class ComputerMoves {
       move = whole;
     }
     const away = move.away;
+    console.error(`DIAG drive ${Date.now()} ${JSON.stringify(move)} blockers=${JSON.stringify(this.eligibility.pauseBlockers(taskId))}`);
     if ((await this.sourceSilent(move, taskId)) || this.eligibility.pauseBlockers(taskId).length) {
+      console.error(`DIAG held ${Date.now()}`);
       this.host.broadcastCrewCounts();
       return false;
     }
@@ -586,6 +588,7 @@ export class ComputerMoves {
     try {
       refusal = await this.eligibility.landingRefusal(record, move.to, move.from, away);
     } catch (caught) {
+      console.error(`DIAG pause threw ${Date.now()} ${String(caught)}`);
       this.computerMoving.delete(taskId);
       const problem = englishOf(
         said("crewmateMoveNoAnswerWaiting", {
@@ -599,6 +602,7 @@ export class ComputerMoves {
       this.host.broadcastCrewCounts();
       return false;
     }
+    console.error(`DIAG pause read ${Date.now()} ${JSON.stringify(refusal ?? null)}`);
     if (refusal) {
       this.computerMoving.delete(taskId);
       this.refuseMove(taskId, move, refusal);
