@@ -1639,6 +1639,7 @@ crewmateMoveCancelAsked	from,to
 crewmateMoveCancelConfirmed	computer	
 crewmateMoveCancelled	from,to	
 crewmateMoveNoAnswer	computer,error	
+crewmateMoveNoAnswerWaiting	computer,error	
 crewmateMoveNotStarted	from,reason,to	
 crewmateMoveRefusedBranchCheckedOut	branch	
 crewmateMoveRefusedBranchHoldsMore	branch	
