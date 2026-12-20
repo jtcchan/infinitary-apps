@@ -334,14 +334,13 @@ function onClick(event: MouseEvent): void {
 function onKeyDown(event: KeyboardEvent): void {
   if (!hiding || event.isComposing) return;
   if (event.key === "Escape") {
-    // Every Esc hides every shown detail, so a page whose word the window dropped (it did not hold focus) is still
-    // hidden; Esc is taken only while a shown detail is still drawn, and otherwise goes on to close the topmost thing
-    // (docs/keyboard.md).
+    // Esc is taken only while a shown detail is still drawn; words that left the screen are forgotten and Esc goes on
+    // to close the topmost thing (docs/keyboard.md).
     if (pagesShowing.size > 0 || shownDrawn()) {
       event.preventDefault();
       event.stopImmediatePropagation();
-    }
-    hideShownPrivate();
+      hideShownPrivate();
+    } else revealed.clear();
     return;
   }
   if (event.key !== "Enter" || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
