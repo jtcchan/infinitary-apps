@@ -570,7 +570,9 @@ export class ComputerMoves {
       move = whole;
     }
     const away = move.away;
-    console.error(`DIAG drive ${Date.now()} ${JSON.stringify(move)} blockers=${JSON.stringify(this.eligibility.pauseBlockers(taskId))}`);
+    console.error(
+      `DIAG drive ${Date.now()} ${JSON.stringify(move)} blockers=${JSON.stringify(this.eligibility.pauseBlockers(taskId))}`,
+    );
     if ((await this.sourceSilent(move, taskId)) || this.eligibility.pauseBlockers(taskId).length) {
       console.error(`DIAG held ${Date.now()}`);
       this.host.broadcastCrewCounts();

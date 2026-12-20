@@ -182,69 +182,74 @@ describe("an order a computer refuses until it is updated", () => {
 
   // The goal's "a move": the task moves to the computer, whose reopen of its
   // conversation there is refused until it is updated.
-  it("waits for that computer's update when it refuses a moved task's conversation, and reopens it there once it is", async () => {
-    const project = await gitProject();
-    const fresh = freshOpenNeeded();
-    // Signed in there to the account that serves the task's model, so it can take it.
-    const at = await world(() => project.forge(Buffer.from("")), {
-      runsHere: true,
-      signedInTo: [computerAccount("acct_placed_there", PROVIDER)],
-      served: [{ accountId: "acct_placed_there", models: [{ provider: PROVIDER, id: MODEL }] }],
-      browsers: fresh.sink,
-    });
-    const home = at.home();
-    const { repo } = await adoptHere(home.repos, project.home);
-    model([
-      { text: "Started on the footer." },
-      { text: "Carried on here." },
-      { text: "Carried on there." },
-      { text: "Made the footer blue." },
-    ]);
-    await at.start("t-move", "Make the footer blue.", repo.id);
-    await expect.poll(() => home.tasks.get("t-move")?.activity).toBe("idle");
-    const settled = async () => {
-      await expect
-        .poll(() => home.tasks.get("t-move")?.shape?.computer_move, { timeout: 15_000 })
-        .toBeUndefined();
-    };
-    expect(
-      await home.supervisor.moves.requestComputerMove("t-move", RUNS_ON_THIS_MAC, "captain"),
-    ).toMatchObject({ ok: true });
-    await settled();
-    // Its crewmate goes on at once where it landed (INF-14952 part A).
-    await expect.poll(() => home.tasks.get("t-move")?.outcome).toBe("Carried on here.");
+  it.each([1, 2, 3, 4, 5, 6, 7, 8])(
+    "waits for that computer's update when it refuses a moved task's conversation, and reopens it there once it is (%i)",
+    async () => {
+      const project = await gitProject();
+      const fresh = freshOpenNeeded();
+      // Signed in there to the account that serves the task's model, so it can take it.
+      const at = await world(() => project.forge(Buffer.from("")), {
+        runsHere: true,
+        signedInTo: [computerAccount("acct_placed_there", PROVIDER)],
+        served: [{ accountId: "acct_placed_there", models: [{ provider: PROVIDER, id: MODEL }] }],
+        browsers: fresh.sink,
+      });
+      const home = at.home();
+      const { repo } = await adoptHere(home.repos, project.home);
+      model([
+        { text: "Started on the footer." },
+        { text: "Carried on here." },
+        { text: "Carried on there." },
+        { text: "Made the footer blue." },
+      ]);
+      await at.start("t-move", "Make the footer blue.", repo.id);
+      await expect.poll(() => home.tasks.get("t-move")?.activity).toBe("idle");
+      const settled = async () => {
+        await expect
+          .poll(() => home.tasks.get("t-move")?.shape?.computer_move, { timeout: 15_000 })
+          .toBeUndefined();
+      };
+      expect(
+        await home.supervisor.moves.requestComputerMove("t-move", RUNS_ON_THIS_MAC, "captain"),
+      ).toMatchObject({ ok: true });
+      await settled();
+      // Its crewmate goes on at once where it landed (INF-14952 part A).
+      await expect.poll(() => home.tasks.get("t-move")?.outcome).toBe("Carried on here.");
 
-    await at.restartComputer({ changes: changesWithout("fresh-open") });
-    await at.inReach("t-move");
-    fresh.on.device = at.deviceId;
-    expect(
-      await home.supervisor.moves.requestComputerMove("t-move", at.deviceId, "captain"),
-    ).toMatchObject({ ok: true });
-    console.error(`DIAG asked ${Date.now()}`);
-    try {
-      await expect.poll(() => feed(home), { timeout: 10_000 }).toContain(WAITS);
-    } finally {
-      console.error(`DIAG feed ${Date.now()} ${JSON.stringify(feed(home))} ${JSON.stringify(home.tasks.get("t-move")?.shape?.computer_move ?? null)} ${JSON.stringify(home.tasks.timeline("t-move").slice(-8))}`);
-    }
-    expect(home.tasks.get("t-move")).toMatchObject({ status: "active", deviceId: at.deviceId });
-    expect(home.updateCards).toEqual([at.deviceId]);
-    expect(home.tasks.get("t-move")?.shape?.computer_move?.problem).toBeUndefined();
-    // The shared tick leaves the move waiting, and says nothing more.
-    await home.supervisor.moves.driveComputerMoves();
-    expect(feed(home).filter((line) => line === WAITS)).toHaveLength(1);
-    expect(feed(home).some((line) => line.includes("could not reopen"))).toBe(false);
+      await at.restartComputer({ changes: changesWithout("fresh-open") });
+      await at.inReach("t-move");
+      fresh.on.device = at.deviceId;
+      expect(
+        await home.supervisor.moves.requestComputerMove("t-move", at.deviceId, "captain"),
+      ).toMatchObject({ ok: true });
+      console.error(`DIAG asked ${Date.now()}`);
+      try {
+        await expect.poll(() => feed(home), { timeout: 10_000 }).toContain(WAITS);
+      } finally {
+        console.error(
+          `DIAG feed ${Date.now()} ${JSON.stringify(feed(home))} ${JSON.stringify(home.tasks.get("t-move")?.shape?.computer_move ?? null)} ${JSON.stringify(home.tasks.timeline("t-move").slice(-8))}`,
+        );
+      }
+      expect(home.tasks.get("t-move")).toMatchObject({ status: "active", deviceId: at.deviceId });
+      expect(home.updateCards).toEqual([at.deviceId]);
+      expect(home.tasks.get("t-move")?.shape?.computer_move?.problem).toBeUndefined();
+      // The shared tick leaves the move waiting, and says nothing more.
+      await home.supervisor.moves.driveComputerMoves();
+      expect(feed(home).filter((line) => line === WAITS)).toHaveLength(1);
+      expect(feed(home).some((line) => line.includes("could not reopen"))).toBe(false);
 
-    await at.restartComputer({ changes: CONTRACT_CHANGES.names });
-    await at.inReach("t-move");
-    await home.supervisor.moves.driveComputerMoves();
-    await settled();
-    expect(home.tasks.get("t-move")?.deviceId).toBe(at.deviceId);
-    await expect.poll(() => home.tasks.get("t-move")?.outcome).toBe("Carried on there.");
-    expect(said(api.requests.at(-1))).toContain(CONTEXT_CONTINUE_TEXT);
-    await home.supervisor.steer.steerCrewmate("t-move", "Make it blue.");
-    await expect.poll(() => home.tasks.get("t-move")?.outcome).toBe("Made the footer blue.");
-    expect(said(api.requests.at(-1))).toContain("Make it blue.");
-    expect(feed(home).filter((line) => line === WAITS)).toHaveLength(1);
-    expect(home.tasks.timeline("t-move").some((event) => event.kind === "failed")).toBe(false);
-  });
+      await at.restartComputer({ changes: CONTRACT_CHANGES.names });
+      await at.inReach("t-move");
+      await home.supervisor.moves.driveComputerMoves();
+      await settled();
+      expect(home.tasks.get("t-move")?.deviceId).toBe(at.deviceId);
+      await expect.poll(() => home.tasks.get("t-move")?.outcome).toBe("Carried on there.");
+      expect(said(api.requests.at(-1))).toContain(CONTEXT_CONTINUE_TEXT);
+      await home.supervisor.steer.steerCrewmate("t-move", "Make it blue.");
+      await expect.poll(() => home.tasks.get("t-move")?.outcome).toBe("Made the footer blue.");
+      expect(said(api.requests.at(-1))).toContain("Make it blue.");
+      expect(feed(home).filter((line) => line === WAITS)).toHaveLength(1);
+      expect(home.tasks.timeline("t-move").some((event) => event.kind === "failed")).toBe(false);
+    },
+  );
 });

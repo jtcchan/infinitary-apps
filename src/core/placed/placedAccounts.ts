@@ -81,11 +81,16 @@ export class PlacedAccounts
   async served(machine: string, fresh = false, taskId?: string): Promise<ServedPool> {
     // A fresh read is what that computer answers now, never what it said
     // before: one that did not answer confirms nothing.
-    if (
-      fresh &&
-      this.options.refreshSignIns &&
-      (await this.options.refreshSignIns(machine).catch(() => false)) !== true
-    )
+    const t0 = Date.now();
+    const okRead =
+      fresh && this.options.refreshSignIns
+        ? await this.options.refreshSignIns(machine).catch((e) => {
+            console.error(`DIAG refresh error ${String(e)}`);
+            return false;
+          })
+        : true;
+    if (fresh) console.error(`DIAG fresh read ${t0} took ${Date.now() - t0}ms ok=${okRead}`);
+    if (fresh && this.options.refreshSignIns && okRead !== true)
       throw new Error(
         `${this.options.placeOf(machine).who} did not say what it serves now, so nothing opened there is taken yet.`,
       );
