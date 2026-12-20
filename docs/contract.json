@@ -200264,6 +200264,10 @@
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 9007199254740991
+                },
+                "leftGoes": {
+                  "type": "boolean",
+                  "const": true
                 }
               },
               "required": [
